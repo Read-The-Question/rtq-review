@@ -788,10 +788,10 @@ test('parses the complete nested read model and safe preparation inputs', async 
     assert.deepEqual(
       question.effectiveTags.map((tag) => [tag.value, tag.origin]),
       [
+        ['reasoning.direct', 'implicit'],
         ['family.money', 'explicit'],
         ['math.unknown', 'implicit'],
         ['frame.labelled', 'explicit'],
-        ['reasoning.direct', 'implicit'],
       ],
     );
     assert.equal(question.review.answer.contentRag, 'rag_wf_ng3');

@@ -1,9 +1,14 @@
+/**
+ * Axis order for display and storage. Reasoning comes first: when present it
+ * is the primary tag and controls the answer route (owner decision,
+ * 2026-11-22; see rtq-content dimensional-tagging-workflow.md).
+ */
 export const DIMENSIONAL_TAG_AXES = [
+  'reasoning',
   'family',
   'math',
   'frame',
   'marker',
-  'reasoning',
 ] as const;
 
 export const REVIEWABLE_COLLECTION_IDS = [

@@ -374,6 +374,15 @@ type StructuredMark = Readonly<{
   owner: string;
 }>;
 
+function countMarks(
+  marks: readonly StructuredMark[],
+  owner: "PaperViewTableCell" | "PaperViewTableRow",
+): string {
+  const count = marks.filter((mark) => mark.owner === owner).length;
+  const noun = owner === "PaperViewTableRow" ? "row" : "cell";
+  return `${count} ${noun} mark${count === 1 ? "" : "s"}`;
+}
+
 function isNamedMdxElement(node: RootContent, name: string): boolean {
   return (
     (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") &&
@@ -613,10 +622,11 @@ function validateStructuredTable(node: MdxElement): void {
       outsideBody.node,
     );
   }
-  if (marks.length > 1) {
+  const mixedMark = marks.find((mark) => mark.owner !== marks[0].owner);
+  if (mixedMark) {
     throwStructuredTableError(
-      `${owner} allows one answer mark; received ${marks.length}. Mark one row or one cell.`,
-      marks[1].node,
+      `${owner} allows answer rows or answer cells, not both; received ${countMarks(marks, "PaperViewTableRow")} and ${countMarks(marks, "PaperViewTableCell")}. Mark rows only, or cells only.`,
+      mixedMark.node,
     );
   }
 }

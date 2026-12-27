@@ -1,6 +1,6 @@
 import { parse } from '@iarna/toml';
 
-import type { DimensionalTagAxis } from './model.ts';
+import { DIMENSIONAL_TAG_AXES, type DimensionalTagAxis } from './model.ts';
 import { parsePaperToml } from './toml.ts';
 
 type NodeTagSource = Readonly<{
@@ -303,13 +303,7 @@ export function replacePaperNodeTags(
 export function dimensionalTagKind(
   value: string,
 ): DimensionalTagAxis | 'legacy' {
-  for (const axis of [
-    'family',
-    'math',
-    'frame',
-    'marker',
-    'reasoning',
-  ] as const) {
+  for (const axis of DIMENSIONAL_TAG_AXES) {
     if (value.startsWith(`${axis}.`)) return axis;
   }
   return 'legacy';
@@ -318,17 +312,15 @@ export function dimensionalTagKind(
 export function sortPersistedQuestionTags(
   tags: readonly string[],
 ): readonly string[] {
-  const order: Record<DimensionalTagAxis | 'legacy', number> = {
-    legacy: 0,
-    family: 1,
-    math: 2,
-    frame: 3,
-    marker: 4,
-    reasoning: 5,
+  // Reasoning, family, maths, frame, markers, then legacy `t...` tags.
+  const order = (tag: string): number => {
+    const kind = dimensionalTagKind(tag);
+    return kind === 'legacy'
+      ? DIMENSIONAL_TAG_AXES.length
+      : DIMENSIONAL_TAG_AXES.indexOf(kind);
   };
   return [...new Set(tags)].sort((left, right) => {
-    const kind =
-      order[dimensionalTagKind(left)] - order[dimensionalTagKind(right)];
+    const kind = order(left) - order(right);
     return (
       kind ||
       left.localeCompare(right, undefined, {

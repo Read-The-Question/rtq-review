@@ -94,15 +94,22 @@ test('rejects ambiguous UUIDs and invalid inheritance', () => {
   );
 });
 
-test('sorts persisted tags by legacy and dimensional axis', () => {
+test('sorts persisted tags reasoning first, legacy last', () => {
   assert.deepEqual(
     sortPersistedQuestionTags([
       'marker.find-mode',
       'family.money',
       'legacy',
+      'reasoning.infer',
       'math.number',
       'family.money',
     ]),
-    ['legacy', 'family.money', 'math.number', 'marker.find-mode'],
+    [
+      'reasoning.infer',
+      'family.money',
+      'math.number',
+      'marker.find-mode',
+      'legacy',
+    ],
   );
 });

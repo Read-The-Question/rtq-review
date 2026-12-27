@@ -129,19 +129,31 @@ export const PAPER_TABLE_PROP_NAMES = Object.keys(
 
 /**
  * PaperTable's answer mark (04 §5). Positions count body rows and columns
- * from 1, after header semantics apply.
+ * from 1, after header semantics apply. answerRow takes one row or an
+ * ascending list of rows, for a question that selects several candidates;
+ * answerCell takes one cell, or a list of cells in reading order for a
+ * question with several blanks in one table.
  */
 export const PAPER_TABLE_ANSWER_PROP_FORMATS = {
-  answerCell: '"<body row>,<column>", each counted from 1',
-  answerRow: '"<body row>", counted from 1',
+  answerCell:
+    '"<body row>,<column>", each counted from 1, or a list in reading order joined by semicolons such as "4,1;4,4;5,2"',
+  answerRow:
+    '"<body row>" or an ascending comma-separated list such as "1,4,5", counted from 1',
 } as const;
 
 export type PaperTableAnswerPropName =
   keyof typeof PAPER_TABLE_ANSWER_PROP_FORMATS;
 
+/** One answer cell, by body row and column, each counted from 1. */
+export type PaperTableAnswerCell = Readonly<{ column: number; row: number }>;
+
+/**
+ * answerRow gives one or more rows; answerCell gives one or more cells, and
+ * rows lists the body row of each cell.
+ */
 export type PaperTableAnswerPosition = {
-  column?: number;
-  row: number;
+  cells?: readonly PaperTableAnswerCell[];
+  rows: readonly number[];
 };
 
 export const PAPER_TABLE_ANSWER_PROP_NAMES = Object.keys(
@@ -149,8 +161,8 @@ export const PAPER_TABLE_ANSWER_PROP_NAMES = Object.keys(
 ) as PaperTableAnswerPropName[];
 
 const PAPER_TABLE_ANSWER_PROP_PATTERNS = {
-  answerCell: /^([1-9]\d*),([1-9]\d*)$/,
-  answerRow: /^([1-9]\d*)$/,
+  answerCell: /^[1-9]\d*,[1-9]\d*(?:;[1-9]\d*,[1-9]\d*)*$/,
+  answerRow: /^[1-9]\d*(?:,[1-9]\d*)*$/,
 } as const satisfies Record<PaperTableAnswerPropName, RegExp>;
 
 export function isPaperTableAnswerPropName(
@@ -159,16 +171,38 @@ export function isPaperTableAnswerPropName(
   return Object.hasOwn(PAPER_TABLE_ANSWER_PROP_FORMATS, value);
 }
 
-/** Returns undefined for a malformed value. */
+/**
+ * Returns undefined for a malformed value, including an answerRow list that
+ * repeats a row or is not in ascending order, and an answerCell list that
+ * repeats a cell or is not in reading order (by row, then column).
+ */
 export function parsePaperTableAnswerPosition(
   name: PaperTableAnswerPropName,
   value: string,
 ): PaperTableAnswerPosition | undefined {
   const match = PAPER_TABLE_ANSWER_PROP_PATTERNS[name].exec(value);
   if (!match) return undefined;
-  return name === "answerCell"
-    ? { column: Number(match[2]), row: Number(match[1]) }
-    : { row: Number(match[1]) };
+  if (name === "answerCell") {
+    const cells = value.split(";").map((cell) => {
+      const [row, column] = cell.split(",").map(Number);
+      return { column, row };
+    });
+    const inReadingOrder = cells.every(
+      (cell, index) =>
+        index === 0 ||
+        cell.row > cells[index - 1].row ||
+        (cell.row === cells[index - 1].row &&
+          cell.column > cells[index - 1].column),
+    );
+    return inReadingOrder
+      ? { cells, rows: cells.map((cell) => cell.row) }
+      : undefined;
+  }
+  const rows = value.split(",").map(Number);
+  const ascending = rows.every(
+    (row, index) => index === 0 || row > rows[index - 1],
+  );
+  return ascending ? { rows } : undefined;
 }
 
 export const PAPER_TABLE_MARKS = ["answer"] as const;
@@ -552,26 +586,26 @@ function validateAnswerMark(
   if (answers.length === 0) return undefined;
   if (answers.length > 1) {
     throwPaperTableError(
-      "PaperTable allows one answer mark; received both answerRow and answerCell. Mark the row or the cell, not both.",
+      "PaperTable allows one answer mark; received both answerRow and answerCell. Mark the rows or the cell, not both.",
       answers[1].node,
     );
   }
 
   const [answer] = answers;
   const bodyRowCount = getMdastBodyRows(table, config.columnHeaders).length;
-  if (answer.position.row > bodyRowCount) {
+  if (answer.position.rows.some((row) => row > bodyRowCount)) {
     throwPaperTableError(
       `PaperTable prop ${JSON.stringify(answer.name)} received ${JSON.stringify(answer.value)}, but the table body has ${bodyRowCount} row${bodyRowCount === 1 ? "" : "s"}.`,
       answer.node,
     );
   }
   const columnCount = getMdastColumnCount(table);
-  if (
-    answer.position.column !== undefined &&
-    answer.position.column > columnCount
-  ) {
+  const outsideCell = answer.position.cells?.find(
+    (cell) => cell.column > columnCount,
+  );
+  if (outsideCell) {
     throwPaperTableError(
-      `PaperTable prop "answerCell" received ${JSON.stringify(answer.value)}, but body row ${answer.position.row} has ${columnCount} column${columnCount === 1 ? "" : "s"}.`,
+      `PaperTable prop "answerCell" received ${JSON.stringify(answer.value)}, but body row ${outsideCell.row} has ${columnCount} column${columnCount === 1 ? "" : "s"}.`,
       answer.node,
     );
   }
@@ -802,14 +836,20 @@ function applyAnswerMark(table: AstNode): void {
   if (!position) return;
 
   const tableBody = getDirectElement(table, "tbody");
-  const row = tableBody && getDirectElements(tableBody, "tr")[position.row - 1];
-  if (!row) return;
-  if (position.column === undefined) {
-    getProperties(row).dataMark = "answer";
+  if (!tableBody) return;
+  const bodyRows = getDirectElements(tableBody, "tr");
+  if (position.cells === undefined) {
+    for (const rowNumber of position.rows) {
+      const row = bodyRows[rowNumber - 1];
+      if (row) getProperties(row).dataMark = "answer";
+    }
     return;
   }
-  const cell = getRowCells(row)[position.column - 1];
-  if (cell) getProperties(cell).dataMark = "answer";
+  for (const { column, row: rowNumber } of position.cells) {
+    const row = bodyRows[rowNumber - 1];
+    const cell = row && getRowCells(row)[column - 1];
+    if (cell) getProperties(cell).dataMark = "answer";
+  }
 }
 
 function prependHiddenText(cell: AstNode, text: string): void {

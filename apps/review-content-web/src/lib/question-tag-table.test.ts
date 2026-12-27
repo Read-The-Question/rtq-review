@@ -64,33 +64,33 @@ test('sub-question tags read as one table: inherited, set here, final', () => {
       (header) => `${header[1]}:${header[2]}`,
     ),
     [
+      'reasoning:Reasoning',
       'family:Family',
       'math:Math',
       'frame:Frame',
       'marker:Markers',
-      'reasoning:Reasoning',
     ],
   );
   assert.deepEqual(rowCells(markup, 'inherited'), [
+    '—',
     'ratio',
     '—',
     'raw',
-    '—',
     '—',
   ]);
   assert.deepEqual(rowCells(markup, 'explicit'), [
     '—',
     '—',
+    '—',
     'money',
     'two-step, units',
-    '—',
   ]);
   assert.deepEqual(rowCells(markup, 'final'), [
+    'direct',
     'ratio',
     'unknown',
     'money',
     'two-step, units',
-    'direct',
   ]);
   // No per-value notes: the rows already show overrides and defaults.
   assert.doesNotMatch(markup, /overridden|same as parent|default|↳/);

@@ -185,16 +185,16 @@ test('resolves each dimension independently with explicit lineage and defaults',
   assert.deepEqual(
     resolvedOff.effectiveTags.map((tag) => [tag.value, tag.origin]),
     [
+      ['reasoning.direct', 'implicit'],
       ['family.unknown', 'implicit'],
       ['math.unknown', 'implicit'],
       ['frame.raw', 'implicit'],
       ['marker.local', 'explicit'],
-      ['reasoning.direct', 'implicit'],
     ],
   );
   assert.deepEqual(
     resolvedDefaults.effectiveTags.map((tag) => tag.value),
-    ['family.unknown', 'math.unknown', 'frame.raw', 'reasoning.direct'],
+    ['reasoning.direct', 'family.unknown', 'math.unknown', 'frame.raw'],
   );
   assert.equal(
     resolvedDefaults.effectiveTags.some((tag) => tag.value === 'tunassigned'),
@@ -307,7 +307,7 @@ test('computes cross-filtered facet counts and retains selected zero results', (
   assert.ok(family && frame && math);
   assert.deepEqual(
     result.facets.map((facet) => facet.axis),
-    ['family', 'math', 'frame', 'marker', 'reasoning'],
+    ['reasoning', 'family', 'math', 'frame', 'marker'],
   );
   assert.deepEqual(
     family.options.find((option) => option.selected),

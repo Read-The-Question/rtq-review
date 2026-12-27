@@ -122,10 +122,10 @@ test('saves one UUID and returns inheritance-resolved tag state', async () => {
     assert.deepEqual(
       child.effectiveTags.map((tag) => [tag.value, tag.origin]),
       [
+        ['reasoning.direct', 'implicit'],
         ['family.age', 'inherited'],
         ['math.number', 'explicit'],
         ['frame.raw', 'implicit'],
-        ['reasoning.direct', 'implicit'],
       ],
     );
     assert.equal(result.version, version(written));

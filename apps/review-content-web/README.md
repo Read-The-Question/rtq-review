@@ -12,7 +12,9 @@ tag filters, independent question and answer content-RAG filters, rendered and
 raw content views, allowlisted canonical paper assets, database-backed outcome
 submission, local append-only review comments, and a separate product-wide
 finding inbox. Question tags show as one table per question (Inherited, Set
-here and Final rows under a column per axis). In writable collections the Set
+here and Final rows under a column per axis, with Reasoning first, then
+Family, Math, Frame and Markers; saves store tags in that order, with legacy
+`t...` tags last). In writable collections the Set
 here row and the Inherited row's "Use parent tags" switch are always editable,
 with no separate edit mode, and every change persists directly to that
 question's source TOML; tag controls are disabled while a source edit is open;

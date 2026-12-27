@@ -380,6 +380,27 @@ test("marks the answer row after header semantics and names it for assistive tec
   assert.doesNotMatch(html, /data-answer-(row|cell)/);
 });
 
+test("marks every listed answer row for a multi-answer table", async () => {
+  const html = await render(
+    tableSource('answerRow="1,3"', {
+      rows: ["| Alpha | 12 |", "| Beta | 20 |", "| Gamma | 30 |"],
+    }),
+  );
+
+  assert.equal(html.match(/data-mark="answer"/g)?.length, 2);
+  assert.equal(html.match(/>Answer row</g)?.length, 2);
+  assert.match(
+    html,
+    /<tr data-mark="answer">\s*<td align="left"><span data-paper-table-hidden-text="">Answer row<\/span> Alpha<\/td>/,
+  );
+  assert.match(
+    html,
+    /<tr data-mark="answer">\s*<td align="left"><span data-paper-table-hidden-text="">Answer row<\/span> Gamma<\/td>/,
+  );
+  assert.match(html, /<tr>\s*<td align="left">Beta<\/td>/);
+  assert.doesNotMatch(html, /data-answer-(row|cell)/);
+});
+
 test("counts answerCell positions in the body after header demotion", async () => {
   const html = await render(
     tableSource('columnHeaders="none" answerCell="2,2" totals="column"'),
@@ -392,19 +413,51 @@ test("counts answerCell positions in the body after header demotion", async () =
   assert.match(html, /data-totals="column"/);
 });
 
+test("marks several answerCell positions in reading order", async () => {
+  const html = await render(
+    tableSource('columnHeaders="none" answerCell="1,1;2,2"'),
+  );
+
+  assert.equal(html.match(/data-mark="answer"/g)?.length, 2);
+  assert.equal(html.match(/>Answer cell</g)?.length, 2);
+  assert.match(
+    html,
+    /<td align="left" data-mark="answer"><span data-paper-table-hidden-text="">Answer cell<\/span> Label<\/td>/,
+  );
+  assert.match(
+    html,
+    /<td align="right" data-mark="answer"><span data-paper-table-hidden-text="">Answer cell<\/span> <code/,
+  );
+});
+
 test("rejects malformed, out-of-range, and doubled answer marks", () => {
   const rows = ["| Alpha | 12 |", "| Beta | 20 |"];
   const cases: ReadonlyArray<readonly [string, RegExp]> = [
     [
       'answerRow="0"',
-      /PaperTable prop "answerRow" received "0"; expected "<body row>", counted from 1\./,
+      /PaperTable prop "answerRow" received "0"; expected "<body row>" or an ascending comma-separated list such as "1,4,5", counted from 1\./,
     ],
     ['answerRow="1.5"', /"answerRow" received "1\.5"/],
+    ['answerRow="2,1"', /"answerRow" received "2,1"/],
+    ['answerRow="1,1"', /"answerRow" received "1,1"/],
+    ['answerRow="1, 2"', /"answerRow" received "1, 2"/],
+    [
+      'answerRow="1,3"',
+      /PaperTable prop "answerRow" received "1,3", but the table body has 2 rows\./,
+    ],
     [
       'answerCell="1"',
       /"answerCell" received "1"; expected "<body row>,<column>"/,
     ],
     ['answerCell="1, 2"', /"answerCell" received "1, 2"/],
+    ['answerCell="2,1;1,2"', /"answerCell" received "2,1;1,2"/],
+    ['answerCell="1,2;1,1"', /"answerCell" received "1,2;1,1"/],
+    ['answerCell="1,1;1,1"', /"answerCell" received "1,1;1,1"/],
+    ['answerCell="1,1;"', /"answerCell" received "1,1;"/],
+    [
+      'answerCell="1,1;2,3"',
+      /PaperTable prop "answerCell" received "1,1;2,3", but body row 2 has 2 columns\./,
+    ],
     [
       'answerRow="3"',
       /PaperTable prop "answerRow" received "3", but the table body has 2 rows\./,

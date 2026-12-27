@@ -325,7 +325,7 @@ test("validates structured meanings with the RTQ web build rules", () => {
     ],
     [
       meaningsTable({ bodyRows: twoMarks }),
-      /PaperViewStructuredTable allows one answer mark; received 2\. Mark one row or one cell\./,
+      /PaperViewStructuredTable allows answer rows or answer cells, not both; received 1 row mark and 1 cell mark\. Mark rows only, or cells only\./,
     ],
     [
       meaningsTable({
@@ -368,6 +368,48 @@ test("validates structured meanings with the RTQ web build rules", () => {
   for (const [source, message] of cases) {
     assert.throws(() => validatePaperTableMarkdown(source), message);
   }
+});
+
+test("accepts several structured answer rows", () => {
+  assert.doesNotThrow(() =>
+    validatePaperTableMarkdown(
+      meaningsTable({
+        bodyRows: [
+          '    <PaperViewTableRow mark="answer">',
+          "      <PaperViewTableCell>Red</PaperViewTableCell>",
+          "      <PaperViewTableCell>4</PaperViewTableCell>",
+          "    </PaperViewTableRow>",
+          "    <PaperViewTableRow>",
+          "      <PaperViewTableCell>Blue</PaperViewTableCell>",
+          "      <PaperViewTableCell>2</PaperViewTableCell>",
+          "    </PaperViewTableRow>",
+          '    <PaperViewTableRow mark="answer">',
+          "      <PaperViewTableCell>Green</PaperViewTableCell>",
+          "      <PaperViewTableCell>5</PaperViewTableCell>",
+          "    </PaperViewTableRow>",
+        ],
+      }),
+    ),
+  );
+});
+
+test("accepts several structured answer cells", () => {
+  assert.doesNotThrow(() =>
+    validatePaperTableMarkdown(
+      meaningsTable({
+        bodyRows: [
+          "    <PaperViewTableRow>",
+          '      <PaperViewTableCell mark="answer">Red</PaperViewTableCell>',
+          "      <PaperViewTableCell>4</PaperViewTableCell>",
+          "    </PaperViewTableRow>",
+          "    <PaperViewTableRow>",
+          "      <PaperViewTableCell>Blue</PaperViewTableCell>",
+          '      <PaperViewTableCell mark="answer">2</PaperViewTableCell>',
+          "    </PaperViewTableRow>",
+        ],
+      }),
+    ),
+  );
 });
 
 test("shares adjacent-table rhythm and muted annotation colours", () => {
